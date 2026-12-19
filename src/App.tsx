@@ -3,6 +3,9 @@ import { ArrowLeft, Download, Menu, X } from 'lucide-react';
 import { VolcanoLab } from './components/VolcanoLab';
 import { EarthquakeLab } from './components/EarthquakeLab';
 import { PlateBoundariesExplorer } from './components/PlateBoundariesExplorer';
+import { WaveMotionSimulator } from './components/WaveMotionSimulator';
+import { QuickComparisons } from './components/QuickComparisons';
+import { HazardsAndSaudiAtlas } from './components/HazardsAndSaudiAtlas';
 import { SemanticSummary } from './components/SemanticSummary';
 import { WorksheetAuditPanel } from './components/WorksheetAuditPanel';
 import { AppliedQuiz } from './components/AppliedQuiz';
@@ -208,8 +211,17 @@ export default function App() {
               </button>
             </section>
 
-            {/* Connecting Concept: Plate Boundaries & Ring of Fire */}
+            {/* Connecting Concept: Live Animated Plate Boundaries & Ring of Fire */}
             <PlateBoundariesExplorer />
+
+            {/* Live Particle Physics: P vs S vs Surface Waves */}
+            <WaveMotionSimulator />
+
+            {/* Structured Quick-Comparison Tables */}
+            <QuickComparisons />
+
+            {/* Hazards (Tsunami/Liquefaction) & Saudi Harrat Atlas */}
+            <HazardsAndSaudiAtlas />
 
             {/* Deep Semantic Summary Encyclopedia */}
             <SemanticSummary />

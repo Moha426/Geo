@@ -9,6 +9,7 @@ export function VolcanoLab() {
   const [isErupting, setIsErupting] = useState(false);
   const [isCaldera, setIsCaldera] = useState(false);
   const [selectedHotspotId, setSelectedHotspotId] = useState<string>('chamber');
+  const [animTick, setAnimTick] = useState(0);
 
   const sim = useMemo(() => simulateVolcano(silica, gas), [silica, gas]);
   const selectedHotspot = useMemo(
@@ -16,11 +17,36 @@ export function VolcanoLab() {
     [selectedHotspotId]
   );
 
-  // Stop eruption burst cleanly after 4.5s so page stays calm
+  // Stop eruption burst cleanly after 5.5s so page stays calm
   useEffect(() => {
     if (!isErupting) return;
-    const timer = window.setTimeout(() => setIsErupting(false), 4500);
+    const timer = window.setTimeout(() => setIsErupting(false), 5500);
     return () => window.clearTimeout(timer);
+  }, [isErupting]);
+
+  // Continuous smooth magma bubble & eruption particle loop (~25fps throttled)
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    let last = performance.now();
+    let emitAccum = 0;
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      emitAccum += dt;
+      if (emitAccum >= 0.04) {
+        const chunk = emitAccum;
+        emitAccum = 0;
+        setAnimTick((prev) => (prev + chunk * (isErupting ? 1.8 : 0.72)) % 1000);
+      }
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
   }, [isErupting]);
 
   // Morph volcano SVG silhouette smoothly based on morphology
@@ -195,29 +221,68 @@ export function VolcanoLab() {
               <rect x="0" y="345" width="600" height="32" fill="#B5B2A8" />
               <rect x="0" y="377" width="600" height="33" fill="#8C8B84" />
 
-              {/* Ash & Gas Plume (responds to gas % and eruption state) */}
-              <g
-                className={isErupting ? 'animate-plume' : ''}
-                style={{
-                  transformOrigin: `300px ${profile.craterY}px`,
-                  transform: `scale(${isErupting ? plumeScale * 1.18 : plumeScale * 0.72})`,
-                  opacity: isCaldera ? 0.2 : isErupting ? 0.94 : 0.45,
-                  transition: 'transform 350ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease',
-                }}
-              >
-                <ellipse cx="290" cy={profile.craterY - 40} rx="32" ry="26" fill="#5D6770" opacity="0.65" />
-                <ellipse cx="255" cy={profile.craterY - 68} rx="46" ry="30" fill="#6F7982" opacity="0.58" />
-                <ellipse cx="210" cy={profile.craterY - 82} rx="52" ry="24" fill="#8B949C" opacity="0.45" />
-                {isErupting && sim.typeId !== 'shield' && (
-                  <>
-                    <circle cx="282" cy={profile.craterY - 76} r="4.5" fill="#C8431F" />
-                    <circle cx="316" cy={profile.craterY - 88} r="3.5" fill="#E55A1C" />
-                    <circle cx="296" cy={profile.craterY - 106} r="4" fill="#C8431F" />
-                    <circle cx="326" cy={profile.craterY - 56} r="3" fill="#3C434A" />
-                    <circle cx="268" cy={profile.craterY - 50} r="3.5" fill="#3C434A" />
-                  </>
-                )}
-              </g>
+              {/* Animated Ash & Gas Plume (responds continuously to gas % and eruption state) */}
+              {!isCaldera && (
+                <g
+                  style={{
+                    transformOrigin: `300px ${profile.craterY}px`,
+                    transform: `scale(${isErupting ? plumeScale * 1.16 : plumeScale * 0.72})`,
+                    opacity: isErupting ? 0.96 : 0.48,
+                    transition: 'transform 350ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease',
+                  }}
+                >
+                  {[0, 1, 2, 3].map((i) => {
+                    const p = (animTick * 0.42 + i * 0.25) % 1;
+                    return (
+                      <ellipse
+                        key={i}
+                        cx={298 - p * 95 + Math.sin(p * 4 + i) * 8}
+                        cy={profile.craterY - 12 - p * 92}
+                        rx={16 + p * 38}
+                        ry={12 + p * 22}
+                        fill={isErupting ? '#4E5760' : '#77828C'}
+                        opacity={0.78 * (1 - p * 0.82)}
+                      />
+                    );
+                  })}
+
+                  {/* Parabolic ballistic volcanic bombs & glowing tephra during eruption */}
+                  {isErupting && sim.typeId !== 'shield' &&
+                    [0, 1, 2, 3, 4, 5].map((i) => {
+                      const t = (animTick * 0.95 + i * 0.17) % 1;
+                      const dir = i % 2 === 0 ? -1 : 1;
+                      const spread = 28 + (i % 3) * 32;
+                      const bx = 300 + dir * spread * t * 1.5;
+                      const by = profile.craterY - (125 + (i % 2) * 35) * t + 145 * t * t;
+                      return (
+                        <g key={i}>
+                          <circle cx={bx} cy={by} r={3.6 - t * 1.1} fill={i % 3 === 0 ? '#363C42' : '#E55A1C'} />
+                          <circle cx={bx - dir * 5} cy={by - 3} r="1.8" fill="#F59B38" opacity={0.65 * (1 - t)} />
+                        </g>
+                      );
+                    })}
+
+                  {/* Fast glowing pyroclastic surge cloud on explosive composite eruptions */}
+                  {isErupting && sim.explosivityIndex >= 60 && (
+                    <g opacity="0.82">
+                      {[0, 1, 2].map((i) => {
+                        const s = (animTick * 0.72 + i * 0.33) % 1;
+                        return (
+                          <ellipse
+                            key={i}
+                            cx={322 + s * 128}
+                            cy={Math.min(304, profile.craterY + 12 + s * 155)}
+                            rx={18 + s * 20}
+                            ry={11 + s * 9}
+                            fill={i === 0 ? '#E57845' : '#8A6759'}
+                            opacity={0.78 * (1 - s * 0.65)}
+                          />
+                        );
+                      })}
+                    </g>
+                  )}
+                </g>
+              )}
 
               {/* Volcano Mountain Body */}
               <path
@@ -257,7 +322,7 @@ export function VolcanoLab() {
                 rx={isCaldera ? 58 : isErupting ? 88 : 76}
                 ry={isCaldera ? 18 : isErupting ? 34 : 28}
                 fill="url(#magmaGrad)"
-                className={isErupting ? 'animate-lava' : ''}
+                className={!isCaldera ? 'animate-magma-chamber' : ''}
                 opacity={isCaldera ? 0.35 : 0.96}
               />
 
@@ -272,20 +337,48 @@ export function VolcanoLab() {
                 />
               )}
 
-              {/* Animated rising gas bubbles inside conduit */}
+              {/* Continuously rising gas bubbles inside conduit scaled by gas % */}
               {!isCaldera && (
-                <g opacity={gas / 100}>
-                  <circle cx="297" cy={isErupting ? 210 : 280} r="3" fill="#FFF3D6" opacity="0.85" />
-                  <circle cx="303" cy={isErupting ? 170 : 320} r="2.5" fill="#FFF3D6" opacity="0.8" />
-                  <circle cx="299" cy={isErupting ? 255 : 345} r="3.5" fill="#FFF3D6" opacity="0.75" />
+                <g opacity={Math.max(0.25, gas / 100)}>
+                  {Array.from({ length: Math.max(2, Math.round(gas / 18)) }).map((_, i, arr) => {
+                    const p = (animTick * (0.45 + gas / 220) + i / arr.length) % 1;
+                    const cy = 360 - p * (360 - profile.craterY);
+                    const cx = 300 + Math.sin(p * 12 + i * 2) * (profile.conduitWidth * 0.24);
+                    return (
+                      <circle
+                        key={i}
+                        cx={cx}
+                        cy={cy}
+                        r={2 + p * 2.2}
+                        fill="#FFF3D6"
+                        opacity={0.85 * (1 - p * 0.4)}
+                      />
+                    );
+                  })}
                 </g>
               )}
 
-              {/* Flowing Lava streams on eruption */}
+              {/* Flowing animated Lava streams on eruption (speed reflects silica viscosity) */}
               {isErupting && !isCaldera && (
-                <g fill="none" stroke={profile.lavaColor} strokeLinecap="round" className="animate-lava">
-                  <path d={profile.lavaFlowPathLeft} strokeWidth={sim.typeId === 'shield' ? 9 : 6} />
-                  <path d={profile.lavaFlowPathRight} strokeWidth={sim.typeId === 'shield' ? 9 : 6} />
+                <g fill="none" strokeLinecap="round">
+                  <path d={profile.lavaFlowPathLeft} stroke={profile.lavaColor} strokeWidth={sim.typeId === 'shield' ? 9 : 6} />
+                  <path d={profile.lavaFlowPathRight} stroke={profile.lavaColor} strokeWidth={sim.typeId === 'shield' ? 9 : 6} />
+                  <path
+                    d={profile.lavaFlowPathLeft}
+                    stroke="#FFC96B"
+                    strokeWidth={sim.typeId === 'shield' ? 3 : 2}
+                    strokeDasharray="10 14"
+                    className="animate-lava-flow"
+                    style={{ animationDuration: `${0.75 + sim.viscosityScore * 0.012}s` }}
+                  />
+                  <path
+                    d={profile.lavaFlowPathRight}
+                    stroke="#FFC96B"
+                    strokeWidth={sim.typeId === 'shield' ? 3 : 2}
+                    strokeDasharray="10 14"
+                    className="animate-lava-flow"
+                    style={{ animationDuration: `${0.75 + sim.viscosityScore * 0.012}s` }}
+                  />
                 </g>
               )}
 
@@ -529,6 +622,37 @@ export function VolcanoLab() {
             <p className="text-sm text-[#525B63] leading-relaxed">
               تشبه صهارته الزيت الساخن فينتشر لمسافات طويلة بقليل من الانحدار مثل درع المحارب، وهو الأضخم حجماً.
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Explosive Pyroclastic Anatomy Reference Plate */}
+      <div className="bg-white border border-[#DDE1D9] rounded-xl overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-center space-y-4">
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-[#C8431F]">درس 6-2 · أخطر نواتج الثوران الانفجاري</p>
+              <h3 className="text-xl font-bold text-[#171A1D]">تشريح التدفق البركاني الفتاتي وسحابة الرماد</h3>
+            </div>
+            <div className="space-y-3 text-sm text-[#525B63] leading-relaxed">
+              <p>
+                <strong className="text-[#171A1D]">1. عمود الرماد والغازات:</strong> يرتفع عشرات الكيلومترات عندما تتحرر الغازات المحبوسة بضغط هائل داخل الصهارة الريوليتية اللزجة.
+              </p>
+              <p>
+                <strong className="text-[#171A1D]">2. التدفق الفتاتي (الأشد خطراً):</strong> مزيج حارق من الغاز والرماد وقطع الصخر ينحدر بسرعة هائلة على المنحدر، كما يدمر كل ما يعترضه.
+              </p>
+              <p>
+                <strong className="text-[#171A1D]">3. المقذوفات البركانية (القنابل):</strong> كتل لابة منصهرة تُقذف في الهواء ثم تتصلب قبل سقوطها وتبني المخاريط البركانية.
+              </p>
+            </div>
+          </div>
+          <div className="lg:col-span-6 bg-[#F6F5F0] border-t lg:border-t-0 lg:border-r border-[#DDE1D9] flex items-center justify-center overflow-hidden">
+            <img
+              src="/src/assets/images/pyroclastic_eruption_cutaway_1797713837006.jpg"
+              alt="مقطع عرضي لثوران بركان مركّب يظهر عمود الرماد والتدفق الفتاتي والمقذوفات البركانية وطبقات المخروط"
+              referrerPolicy="no-referrer"
+              className="w-full h-full max-h-[340px] object-contain"
+            />
           </div>
         </div>
       </div>

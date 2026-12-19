@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, RotateCcw } from 'lucide-react';
+import { WaveMotionSimulator } from './WaveMotionSimulator';
 import {
   FAULT_MODES,
   MERCALLI_SCALE,
@@ -106,31 +107,50 @@ export function EarthquakeLab() {
     const activeX = quakeProgress > 0 ? 18 + quakeProgress * (width - 36) : width - 18;
     const magFactor = Math.min(1.25, 0.38 + (magnitude - 3) * 0.16);
 
-    // Arrival marker lines
-    const drawMarker = (x: number, label: string, color: string) => {
+    // Arrival marker lines (Arabic-safe font for 'سطحية')
+    const drawMarker = (x: number, label: string, color: string, isArabic = false) => {
       ctx.strokeStyle = color;
       ctx.setLineDash([4, 3]);
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(x, 20);
-      ctx.lineTo(x, height - 12);
+      ctx.moveTo(x, 22);
+      ctx.lineTo(x, height - 18);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = color;
-      ctx.font = '600 12px "IBM Plex Mono", monospace';
+      ctx.font = isArabic
+        ? '700 11.5px "IBM Plex Sans Arabic", "Cairo", sans-serif'
+        : '700 12px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(label, x, 14);
     };
 
+    // Highlighted P-S lag bracket zone so students grasp the distance method visually
+    ctx.fillStyle = 'rgba(14, 107, 123, 0.08)';
+    ctx.fillRect(pX, 22, Math.max(0, sX - pX), height - 40);
+    ctx.strokeStyle = '#0E6B7B';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pX, height - 11);
+    ctx.lineTo(sX, height - 11);
+    ctx.stroke();
+    ctx.fillStyle = '#0E6B7B';
+    ctx.font = '600 10.5px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+    ctx.textAlign = 'center';
+    if (sX - pX > 46) {
+      ctx.fillText(`الفارق: ${arrivals.spLagSec} ث`, (pX + sX) / 2, height - 2);
+    }
+
     drawMarker(pX, 'P', '#0E6B7B');
     drawMarker(sX, 'S', '#C8431F');
-    drawMarker(lX, 'سطحية', '#171A1D');
+    drawMarker(lX, 'سطحية', '#171A1D', true);
 
     // Trace seismogram line
     ctx.strokeStyle = '#171A1D';
     ctx.lineWidth = 2;
     ctx.beginPath();
 
+    let lastY = midY;
     for (let x = 18; x <= activeX; x += 2) {
       let y = midY;
       // Small background tremor
@@ -139,41 +159,51 @@ export function EarthquakeLab() {
 
       if (x >= pX && x < sX) {
         const local = (x - pX) / Math.max(1, sX - pX);
-        amp = (12 * magFactor) * (1 - 0.35 * local);
-        freq = 0.65;
+        amp = (13 * magFactor) * (1 - 0.3 * local);
+        freq = 0.68;
       } else if (x >= sX && x < lX) {
         const local = (x - sX) / Math.max(1, lX - sX);
-        amp = (26 * magFactor) * (1 - 0.25 * local);
-        freq = 0.42;
+        amp = (28 * magFactor) * (1 - 0.22 * local);
+        freq = 0.44;
       } else if (x >= lX) {
-        const decay = Math.exp(-(x - lX) / 90);
-        amp = (48 * magFactor) * decay + 2;
-        freq = 0.26;
+        const decay = Math.exp(-(x - lX) / 96);
+        amp = (50 * magFactor) * decay + 2;
+        freq = 0.25;
       }
 
       y += Math.sin(x * freq) * Math.cos(x * 0.11) * amp;
+      lastY = y;
       if (x === 18) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
-    // Pen tip indicator during animation
+    // Glowing Pen tip indicator during animation
     if (quakeProgress > 0 && quakeProgress < 1) {
+      ctx.fillStyle = 'rgba(200, 67, 31, 0.25)';
+      ctx.beginPath();
+      ctx.arc(activeX, lastY, 9, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#C8431F';
       ctx.beginPath();
-      ctx.arc(activeX, midY, 4.5, 0, Math.PI * 2);
+      ctx.arc(activeX, lastY, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }, [arrivals, magnitude, quakeProgress]);
 
-  // Visual displacement for the SVG fault block
-  const displacement = isQuaking || quakeProgress > 0.2 ? 18 : 6;
+  // Visual displacement & dynamic building resonance sway synced to magnitude
+  const displacement = isQuaking || quakeProgress > 0.2 ? Math.min(24, 10 + (magnitude - 3) * 2.1) : 6;
   const hangingBlockTransform =
     faultMode === 'normal'
       ? `translate(-${displacement * 0.5}, ${displacement})`
       : faultMode === 'reverse'
         ? `translate(${displacement * 0.5}, -${displacement})`
         : `translate(${displacement}, 0)`;
+
+  const buildingSwayDeg =
+    isQuaking && quakeProgress > 0.12
+      ? Math.sin(quakeProgress * 46) * (1.5 + (magnitude - 3) * 1.45) * Math.max(0.2, 1 - quakeProgress * 0.8)
+      : 0;
 
   return (
     <div className="space-y-10">
@@ -251,13 +281,13 @@ export function EarthquakeLab() {
                 {/* Diagonal Fault Plane Line */}
                 <line x1="325" y1="72" x2="245" y2="240" stroke="#171A1D" strokeWidth="2.5" />
 
-                {/* Animated Seismic Wave Rings radiating from Focus */}
+                {/* Animated Seismic Wave Rings radiating from Focus (P teal, S vermilion, Surface rolling) */}
                 {quakeProgress > 0 && (
                   <>
                     <circle
                       cx="285"
                       cy="158"
-                      r={quakeProgress * 290}
+                      r={quakeProgress * 320}
                       fill="none"
                       stroke="#0E6B7B"
                       strokeWidth="2.5"
@@ -267,12 +297,31 @@ export function EarthquakeLab() {
                     <circle
                       cx="285"
                       cy="158"
-                      r={Math.max(0, quakeProgress - 0.14) * 235}
+                      r={Math.max(0, quakeProgress - 0.14) * 255}
                       fill="none"
                       stroke="#C8431F"
                       strokeWidth="3"
-                      opacity={Math.max(0, 0.95 - quakeProgress)}
+                      opacity={Math.max(0, 0.96 - quakeProgress)}
                     />
+                    <circle
+                      cx="285"
+                      cy="158"
+                      r={Math.max(0, quakeProgress - 0.3) * 190}
+                      fill="none"
+                      stroke="#C8431F"
+                      strokeWidth="1.5"
+                      opacity={Math.max(0, 0.65 - quakeProgress)}
+                    />
+                    {/* Surface wave shimmer along ground plane */}
+                    {quakeProgress > 0.18 && (
+                      <path
+                        d={`M 0 72 Q 140 ${72 + Math.sin(quakeProgress * 38) * 6} 285 72 T 600 72`}
+                        fill="none"
+                        stroke="#242A30"
+                        strokeWidth="2.5"
+                        opacity={Math.max(0, 0.85 - quakeProgress * 0.9)}
+                      />
+                    )}
                   </>
                 )}
 
@@ -300,6 +349,20 @@ export function EarthquakeLab() {
                 <text x="285" y="50" textAnchor="middle" fill="#0E6B7B" fontSize="13" fontWeight="700">
                   Epicenter · المركز السطحي
                 </text>
+
+                {/* Small Test Tower swaying dynamically with earthquake magnitude */}
+                <g transform={`translate(432, 72) rotate(${buildingSwayDeg})`}>
+                  <rect x="-11" y="-44" width="22" height="44" fill="#525B63" rx="1.5" />
+                  <rect x="-7" y="-38" width="5" height="6" fill="#F6F7F4" />
+                  <rect x="2" y="-38" width="5" height="6" fill="#F6F7F4" />
+                  <rect x="-7" y="-26" width="5" height="6" fill="#F6F7F4" />
+                  <rect x="2" y="-26" width="5" height="6" fill="#F6F7F4" />
+                  <rect x="-7" y="-14" width="5" height="6" fill="#F6F7F4" />
+                  <rect x="2" y="-14" width="5" height="6" fill="#F6F7F4" />
+                  <text x="0" y="-50" textAnchor="middle" fill="#525B63" fontSize="9.5" fontWeight="600">
+                    مبنى
+                  </text>
+                </g>
 
                 {/* Small Seismograph Station Building */}
                 <g transform="translate(500, 44)">
@@ -738,6 +801,64 @@ export function EarthquakeLab() {
           <p className="text-xs text-[#525B63] pt-3 border-t border-[#E5E8E2] leading-relaxed">
             <strong className="text-[#171A1D]">الفرق عن ريختر/العزم:</strong> للزلزال الواحد <strong>قوة واحدة</strong> تقيس الطاقة في البؤرة، لكن له <strong>درجات شدة مختلفة</strong> على ميركالي حسب البُعد عن المركز السطحي ونوع المباني والتربة.
           </p>
+        </div>
+      </div>
+
+      {/* Live Particle-Grid Wave Motion Simulator */}
+      <WaveMotionSimulator />
+
+      {/* Generated High-Res Earth Interior Wave Plate & 3-Station Triangulation Explainer */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-5 bg-white border border-[#DDE1D9] rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-[#525B63]">لوحة علمية · باطن الأرض والأمواج</p>
+            <h3 className="text-lg font-bold text-[#171A1D]">كيف كشفت الزلازل طبقات الأرض المخفية؟</h3>
+            <p className="text-xs sm:text-sm text-[#525B63] leading-relaxed">
+              تغيّر مسار الموجات (الأخضر المزرق P) وتوقف الموجات المتقطعة (الأحمر S) عند اللب الخارجي هو الدليل المباشر على أنه <strong>سائل</strong>.
+            </p>
+          </div>
+          <div className="rounded-lg overflow-hidden border border-[#E5E8E2] bg-[#FAF8F2]">
+            <img
+              src="/src/assets/images/earth_interior_waves_1797713836276.jpg"
+              alt="مقطع كروي لباطن الأرض يُظهر القشرة والوشاح واللب الخارجي السائل والداخلي الصلب مع انكسار الأمواج الزلزالية"
+              referrerPolicy="no-referrer"
+              className="w-full h-60 object-contain"
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 bg-white border border-[#DDE1D9] rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-[#0E6B7B]">ص 207 · تحديد موقع المركز السطحي</p>
+            <h3 className="text-lg font-bold text-[#171A1D]">لماذا نحتاج 3 محطات رصد بالضبط (التثليث)؟</h3>
+            <p className="text-xs sm:text-sm text-[#525B63] leading-relaxed">
+              محطة واحدة تعطيك دائرة احتمالات فقط، ومحطتان تتقاطعان في نقطتين، أما <strong>المحطة الثالثة</strong> فتحسم موقع المركز السطحي في نقطة واحدة بدقة (مثل محطات تبوك وحائل وينبع).
+            </p>
+          </div>
+
+          <div dir="ltr" className="rounded-lg border border-[#E5E8E2] bg-[#F6F7F4] overflow-hidden aspect-[480/210]">
+            <svg viewBox="0 0 480 210" className="w-full h-full" role="img" aria-label="تقاطع دوائر ثلاث محطات رصد لتحديد المركز السطحي للزلزال">
+              <circle cx="170" cy="70" r="75.3" fill="rgba(14, 107, 123, 0.06)" stroke="#0E6B7B" strokeWidth="1.8" strokeDasharray="5 3" />
+              <circle cx="315" cy="82" r="84.1" fill="rgba(200, 67, 31, 0.05)" stroke="#C8431F" strokeWidth="1.8" strokeDasharray="5 3" />
+              <circle cx="242" cy="176" r="68.4" fill="rgba(36, 42, 48, 0.05)" stroke="#242A30" strokeWidth="1.8" strokeDasharray="5 3" />
+
+              {/* Stations */}
+              <circle cx="170" cy="70" r="5" fill="#0E6B7B" />
+              <text x="155" y="64" textAnchor="end" fill="#0E6B7B" fontSize="11.5" fontWeight="700">تبوك</text>
+
+              <circle cx="315" cy="82" r="5" fill="#C8431F" />
+              <text x="330" y="76" textAnchor="start" fill="#C8431F" fontSize="11.5" fontWeight="700">حائل</text>
+
+              <circle cx="242" cy="176" r="5" fill="#242A30" />
+              <text x="242" y="196" textAnchor="middle" fill="#242A30" fontSize="11.5" fontWeight="700">ينبع</text>
+
+              {/* Exact Intersection Epicenter */}
+              <circle cx="235" cy="108" r="10" fill="rgba(200, 67, 31, 0.25)" />
+              <circle cx="235" cy="108" r="5.5" fill="#C8431F" stroke="#FFFFFF" strokeWidth="2" />
+              <rect x="190" y="83" width="90" height="19" rx="3" fill="#FFFFFF" opacity="0.94" />
+              <text x="235" y="96" textAnchor="middle" fill="#C8431F" fontSize="10.5" fontWeight="700">المركز السطحي</text>
+            </svg>
+          </div>
         </div>
       </div>
 
