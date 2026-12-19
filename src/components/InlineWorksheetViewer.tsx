@@ -121,7 +121,10 @@ export function InlineWorksheetViewer({
   const pages = deck === 'original' ? ORIGINAL_PAGES : GUIDE_PAGES;
   const safeIndex = Math.min(pageIndex, pages.length - 1);
   const current = pages[safeIndex];
-  const downloadUrl = deck === 'original' ? '/api/download-solved-pdf' : '/api/download-guide-pdf';
+  const downloadUrl =
+    deck === 'original'
+      ? '/original-worksheets-solved.pdf'
+      : '/solved-worksheets-volcanoes-earthquakes.pdf';
   const downloadName =
     deck === 'original'
       ? 'original-worksheets-solved.pdf'

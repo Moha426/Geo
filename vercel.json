@@ -1,0 +1,21 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/original-worksheets-solved.pdf",
+      "headers": [
+        { "key": "Content-Type", "value": "application/pdf" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"original-worksheets-solved.pdf\"" }
+      ]
+    },
+    {
+      "source": "/solved-worksheets-volcanoes-earthquakes.pdf",
+      "headers": [
+        { "key": "Content-Type", "value": "application/pdf" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"solved-worksheets-volcanoes-earthquakes.pdf\"" }
+      ]
+    }
+  ]
+}

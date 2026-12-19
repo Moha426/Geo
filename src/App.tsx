@@ -138,7 +138,7 @@ export default function App() {
                     مختبر الزلازل والموجات
                   </button>
                   <a
-                    href="/api/download-solved-pdf"
+                    href="/original-worksheets-solved.pdf"
                     download="original-worksheets-solved.pdf"
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#0E6B7B] hover:text-[#0B5562] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >

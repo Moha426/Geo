@@ -247,7 +247,7 @@ export function WorksheetAuditPanel() {
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <a
-            href="/api/download-solved-pdf"
+            href="/original-worksheets-solved.pdf"
             download="original-worksheets-solved.pdf"
             data-testid="download-solved-pdf-btn"
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#C8431F] hover:bg-[#A93516] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
