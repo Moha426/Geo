@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Flame, RotateCcw, ArrowDownCircle, Info } from 'lucide-react';
 import { simulateVolcano } from '../utils/earthScience';
 import { VOLCANO_HOTSPOTS } from '../data/conceptsData';
+import { VolcanoDeepDive } from './VolcanoDeepDive';
 
 export function VolcanoLab() {
   const [silica, setSilica] = useState(66);
@@ -656,6 +657,9 @@ export function VolcanoLab() {
           </div>
         </div>
       </div>
+
+      {/* Full Chapter 6-1 & 6-2 Reference Modules (Hawaii Chain, Albite Curve, History, Observatory) */}
+      <VolcanoDeepDive />
     </div>
   );
 }

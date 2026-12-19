@@ -533,6 +533,49 @@ export function PlateBoundariesExplorer() {
           </div>
         </div>
       </div>
+
+      {/* Textbook pp. 180-181: The Two Main Volcanic Belts & 5,337-Eruption Data Lab */}
+      <div className="pt-5 border-t border-[#E5E8E2] grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+        <div className="lg:col-span-6 bg-[#FAFBF9] border border-[#E5E8E2] rounded-lg p-4 space-y-2.5">
+          <p className="font-bold text-[#171A1D] text-sm">
+            الحزامان البركانيان الرئيسان على سطح الأرض (ص 180–181)
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <strong className="text-[#C8431F] block">1. حزام المحيط الهادئ (حلقة النار)</strong>
+              <p className="text-[#525B63] leading-relaxed">
+                أكبر أحزمة البراكين والزلازل في العالم؛ يطوّق المحيط الهادئ عند حدود التقارب (مثل بيناتوبو، كوتوباكسي، وفوجياما).
+              </p>
+            </div>
+            <div className="space-y-1">
+              <strong className="text-[#0E6B7B] block">2. حزام حوض البحر الأبيض المتوسط</strong>
+              <p className="text-[#525B63] leading-relaxed">
+                يفصل الصفيحة الأوراسية شمالاً عن الإفريقية والعربية جنوباً؛ يضم فيزوف وإتنا بإيطاليا وسانتوريني باليونان.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-6 bg-[#FAFBF9] border border-[#E5E8E2] rounded-lg p-4 space-y-2.5">
+          <p className="font-bold text-[#171A1D] text-sm">
+            مختبر تحليل البيانات (ص 181): توزيع <span dir="ltr" className="font-mono tabular-nums">5,337</span> ثوران بركاني
+          </p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="bg-white border border-[#E5E8E2] rounded-md p-2.5">
+              <span className="font-bold text-[#C8431F] block">تقارب الصفائح</span>
+              <span className="text-[11px] text-[#525B63] block mt-0.5">ثورانات متفجرة كثيرة (~80% من البركانية الظاهرة على اليابسة)</span>
+            </div>
+            <div className="bg-white border border-[#E5E8E2] rounded-md p-2.5">
+              <span className="font-bold text-[#0E6B7B] block">حفر الانهدام (التباعد)</span>
+              <span className="text-[11px] text-[#525B63] block mt-0.5">الأقل رصداً فوق اليابسة لكنها تنتج ثلثي لابة قيعان المحيطات!</span>
+            </div>
+            <div className="bg-white border border-[#E5E8E2] rounded-md p-2.5">
+              <span className="font-bold text-[#171A1D] block">البقع الساخنة</span>
+              <span className="text-[11px] text-[#525B63] block mt-0.5">نحو 5% فقط بعيداً عن الحدود مع إنتاج لابة بازلتية مستمر</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

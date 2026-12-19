@@ -119,16 +119,16 @@ export function QuickComparisons() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#EFF1EC] text-xs">
             <div className="bg-[#F6F7F4] rounded-lg p-3 border border-[#E5E8E2]">
-              <strong className="text-[#171A1D] block mb-1">1. الحرارة</strong>
-              <span className="text-[#525B63]">ترتفع مع العمق وتنصهر المعادن تدريجياً (الصهارة لا تنصهر دفعة واحدة).</span>
+              <strong className="text-[#171A1D] block mb-1">1. الحرارة وتكوّن الصهارة</strong>
+              <span className="text-[#525B63]">ترتفع مع العمق وتنصهر المعادن تدريجياً (فالصخور لا تنصهر دفعة واحدة، وتتأثر بـ 5 عوامل أبرزها السيليكا).</span>
             </div>
             <div className="bg-[#F6F7F4] rounded-lg p-3 border border-[#E5E8E2]">
-              <strong className="text-[#171A1D] block mb-1">2. الضغط</strong>
-              <span className="text-[#525B63]">كلما زاد الضغط ارتفعت درجة الانصهار؛ وعندما يقل الضغط بالارتفاع تنصهر الصخور.</span>
+              <strong className="text-[#171A1D] block mb-1">2. الضغط (الألبيت ص 189)</strong>
+              <span className="text-[#525B63]">كلما زاد الضغط ارتفع الانصهار: الألبيت الجاف <span dir="ltr" className="font-mono">1100°C ← 1150°C (6 km) ← 1440°C (100 km)</span>.</span>
             </div>
             <div className="bg-[#F6F7F4] rounded-lg p-3 border border-[#E5E8E2]">
-              <strong className="text-[#171A1D] block mb-1">3. المحتوى المائي (مثال الألبيت ص 189)</strong>
-              <span className="text-[#525B63]">وجود الماء <strong>يخفض</strong> درجة انصهار المعدن؛ مثل معدن الألبيت في نطاقات الطرح.</span>
+              <strong className="text-[#171A1D] block mb-1">3. الماء والغازات الأربع</strong>
+              <span className="text-[#525B63]"><strong>بخار الماء</strong> يخفض درجة الانصهار وترافقه غازات <span dir="ltr" className="font-mono">CO₂, SO₂, H₂S</span> التي ترفع ضغط الثوران.</span>
             </div>
           </div>
         </div>

@@ -72,7 +72,7 @@ export function AppliedQuiz() {
             >
               <div className="space-y-3">
                 <div className="text-xs text-[#525B63]">
-                  <span className="font-mono tabular-nums">0{index + 1}</span>
+                  <span className="font-mono tabular-nums">{String(index + 1).padStart(2, '0')}</span>
                   <span aria-hidden="true"> · </span>
                   <span>{q.topic}</span>
                 </div>

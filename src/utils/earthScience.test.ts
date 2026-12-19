@@ -7,6 +7,10 @@ import {
   calculateAmplitudeRatio,
   calculateEnergyRatio,
   describeMagnitude,
+  calculatePlateSpeedCmPerYear,
+  computeDistanceTimeCurvePoint,
+  computeOriginTime,
+  parseStationLag,
   MERCALLI_SCALE,
 } from './earthScience';
 
@@ -62,3 +66,22 @@ test('describeMagnitude classifies weak vs major quakes', () => {
   assert.equal(describeMagnitude(7.6).label, 'كبير');
   assert.equal(describeMagnitude(8.9).label, 'عنيف جداً / كارثي');
 });
+
+test('calculatePlateSpeedCmPerYear reproduces Hawaii textbook problem (500 km / 4.7 Ma = 10.6 cm/yr)', () => {
+  assert.equal(calculatePlateSpeedCmPerYear(500, 4.7), 10.6);
+});
+
+test('Distance-time travel curve and origin time reproduce textbook worked example (6 min lag -> 09:52)', () => {
+  const pt = computeDistanceTimeCurvePoint(4350);
+  assert.equal(pt.pMinutes, 8.0);
+  assert.equal(pt.sMinutes, 14.0);
+  assert.equal(pt.lagMinutes, 6.0);
+  assert.equal(computeOriginTime(10, 0, pt.pMinutes), '09:52');
+});
+
+test('parseStationLag matches Saudi Seismic Network lab readings (BISH, UQSK, AFIF)', () => {
+  assert.equal(parseStationLag('08:39:02', '08:44:02').lagText, '5:00');
+  assert.equal(parseStationLag('08:35:22', '08:37:57').lagText, '2:35');
+  assert.equal(parseStationLag('08:35:38', '08:38:17').lagText, '2:39');
+});
+

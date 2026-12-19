@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, RotateCcw } from 'lucide-react';
 import { WaveMotionSimulator } from './WaveMotionSimulator';
+import { EarthquakeDeepDive } from './EarthquakeDeepDive';
 import {
   FAULT_MODES,
   MERCALLI_SCALE,
@@ -919,6 +920,9 @@ export function EarthquakeLab() {
           </table>
         </div>
       </div>
+
+      {/* Full Chapter 6-3 & 6-4 Reference Modules (Travel Curve, Saudi Lab, Rock Stages, Tomography, Belts) */}
+      <EarthquakeDeepDive />
     </div>
   );
 }

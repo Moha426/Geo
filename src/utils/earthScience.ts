@@ -276,3 +276,65 @@ export function clamp(val: number, min: number, max: number): number {
 export function formatArabicNumber(value: number): string {
   return value.toLocaleString('en-US');
 }
+
+/**
+ * Computes tectonic plate velocity in cm/year from volcanic chain distance (km)
+ * and age difference (million years). Textbook p. 188 example: 500 km / 4.7 Ma ≈ 10.6 cm/yr.
+ */
+export function calculatePlateSpeedCmPerYear(distanceKm: number, ageMillionYears: number): number {
+  if (distanceKm <= 0 || ageMillionYears <= 0) return 0;
+  // 1 km = 100,000 cm; 1 Ma = 1,000,000 years -> factor = 0.1
+  return Number(((distanceKm * 0.1) / ageMillionYears).toFixed(1));
+}
+
+export interface DistanceTimePoint {
+  distanceKm: number;
+  pMinutes: number;
+  sMinutes: number;
+  lagMinutes: number;
+}
+
+/**
+ * Calibrated textbook Distance–Time travel curve (ص 200 و 206–207):
+ * Smooth weakly curved P & S travel curves across 0..5000 km such that:
+ * - ~1200 km -> lag ≈ 2.0 min (تطبيق ص 206)
+ * - ~4350 km -> P ≈ 8.0 min, S ≈ 14.0 min, lag = 6.0 min (مثال الكتاب ص 206–207)
+ */
+export function computeDistanceTimeCurvePoint(distanceKm: number): DistanceTimePoint {
+  const d = clamp(distanceKm, 0, 5000);
+  const ratio = d / 4350;
+  const pMinutes = Number((8.0 * Math.pow(ratio, 0.94)).toFixed(1));
+  const sMinutes = Number((14.0 * Math.pow(ratio, 0.955)).toFixed(1));
+  const lagMinutes = Number(Math.max(0, sMinutes - pMinutes).toFixed(1));
+  return { distanceKm: Math.round(d), pMinutes, sMinutes, lagMinutes };
+}
+
+/**
+ * Computes origin time at the focus given station P arrival HH:MM and P travel minutes.
+ * Example (ص 207 / درس 34): arrival 10:00 − 8.0 min = 09:52
+ */
+export function computeOriginTime(arrivalHour: number, arrivalMinute: number, pTravelMinutes: number): string {
+  const totalMins = ((arrivalHour * 60 + arrivalMinute) - Math.round(pTravelMinutes) + 1440) % 1440;
+  const hh = Math.floor(totalMins / 60);
+  const mm = totalMins % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+/**
+ * Computes P–S lag in seconds and M:SS label from HH:MM:SS station readings
+ * (e.g. Saudi Seismic Network data lab ص 208: BISH, UQSK, AFIF).
+ */
+export function parseStationLag(pTime: string, sTime: string): { lagSeconds: number; lagText: string } {
+  const toSec = (t: string) => {
+    const [h = 0, m = 0, s = 0] = t.split(':').map(Number);
+    return h * 3600 + m * 60 + s;
+  };
+  const diff = Math.max(0, toSec(sTime) - toSec(pTime));
+  const mins = Math.floor(diff / 60);
+  const secs = diff % 60;
+  return {
+    lagSeconds: diff,
+    lagText: `${mins}:${String(secs).padStart(2, '0')}`,
+  };
+}
+
