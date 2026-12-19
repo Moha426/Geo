@@ -1,0 +1,6 @@
+{
+  "name": "فهم الأرض — البراكين والزلازل",
+  "description": "أطلس تفاعلي لفهم البراكين والزلازل معنوياً بالأمثلة والمحاكاة الحية، مع أداة لحل أوراق العمل وتصحيح أخطائها بالرجوع لملف علوم الأرض.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
